@@ -1093,9 +1093,13 @@ local triangleWasDown = false
 local lastLootSlot, failedSlot
 if LootSlot then hooksecurefunc("LootSlot", function(slot) lastLootSlot = slot end) end
 
+-- Money and currency need no bag room, so only item slots count
+-- (LootSlotHasItem is true for money too)
 local function HasItem(slot)
-    if LootSlotHasItem then return LootSlotHasItem(slot) end
-    return GetLootSlotType and Enum.LootSlotType and GetLootSlotType(slot) == Enum.LootSlotType.Item
+    if GetLootSlotType and Enum.LootSlotType then
+        return GetLootSlotType(slot) == Enum.LootSlotType.Item
+    end
+    return LootSlotHasItem and LootSlotHasItem(slot)
 end
 
 -- What needs bag room, in order: the slot that didn't fit, the one the

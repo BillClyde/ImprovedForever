@@ -593,6 +593,30 @@ local CHECKS = {
         C_Container, C_Item, IF.Upgrades = container, item, upgrades
         CursorHasItem, ClearCursor, DeleteCursorItem = cursorHas, clear, delete
         IF.ItemValue.Changed()
+
+        -- (the swap: money and currency need no room, the item is looted)
+        local frame, count, kind, has, take, types =
+            LootFrame, GetNumLootItems, GetLootSlotType, LootSlotHasItem, LootSlot, Enum.LootSlotType
+        Enum.LootSlotType = { None = 0, Item = 1, Money = 2, Currency = 3 }
+        local slots, looted = { 2, 3, 1 }, {}
+        LootFrame = { IsShown = function() return true end }
+        GetNumLootItems = function() return #slots end
+        GetLootSlotType = function(s) return slots[s] end
+        LootSlotHasItem = function() return true end
+        LootSlot = function(s) looted[#looted + 1] = s end
+        local origin = DS.origin
+        DS.origin = "loot"
+        DS.LootAfter()
+        -- (the loot listener alone: the stand-in's bags can't list items)
+        for _, f in ipairs(frames) do
+            if f.__events.LOOT_OPENED and f.__events.BAG_UPDATE_DELAYED then
+                f.__scripts.OnEvent(f, "BAG_UPDATE_DELAYED")
+            end
+        end
+        DS.origin = origin
+        LootFrame, GetNumLootItems, GetLootSlotType, LootSlotHasItem, LootSlot, Enum.LootSlotType =
+            frame, count, kind, has, take, types
+        expect(table.concat(looted, ",") == "3", "swap looted slot '" .. table.concat(looted, ",") .. "', wanted '3'")
     end },
     -- (where a reagent is bought: what vendors always have, not what one has a
     -- few of, nor what only the Darkmoon Faire sells: Rugged Leather)

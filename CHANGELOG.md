@@ -1,5 +1,9 @@
 # Changelog
 
+## Junk 1.0.2
+
+- Fixed: "Swap Next Junk" from the loot window could take the money (or a currency) first, which needs no bag room. It now loots an item in the junk's place.
+
 ## QuestTracker 1.0.2
 
 - Fixed: tracked quests could disappear from the tracker after a teleport, portal or other loading screen. The quests are no longer re-ordered while the world loads.
