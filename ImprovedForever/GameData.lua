@@ -313,6 +313,47 @@ local function InLog(questID)
     return log and log.IsOnQuest and log.IsOnQuest(questID) or false
 end
 
+-- An item some quest hands out as its reward (a key, a tool kept for good)
+function GD.QuestReward(itemID)
+    local Q, B = GD.Q(), Ours()
+    for _, db in ipairs({ Q, B ~= Q and B or nil }) do
+        local rewards = db and GD.Field(db.Item, itemID, "questRewards")
+        if rewards and #rewards > 0 then return true end
+    end
+    return false
+end
+
+-- A quest that can be handed in again (RepeatableQuests.lua, or an installed
+-- QuestieDB's special flag)
+local function Repeatable(questID)
+    if IF.RepeatableQuests[questID] then return true end
+    local flags = QuestField(questID, "specialFlags")
+    return type(flags) == "number" and flags % 2 == 1
+end
+
+-- Where a quest stands for the character: "done", "never" (not for this race
+-- or class, or shut out), "open", "repeatable", "unknown" (not in the data,
+-- or no list of repeatables to check it against)
+function GD.QuestState(questID)
+    if not IF.RepeatableQuests or QuestField(questID, "name") == nil then return "unknown" end
+    if Repeatable(questID) then return "repeatable" end
+    if Completed(questID) then return "done" end
+    return GD.QuestOpen(questID) and "open" or "never"
+end
+
+-- The quests following a done one in its chain: true when all of them are
+-- done too, or not for the character
+function GD.ChainDone(questID)
+    for _ = 1, 30 do
+        questID = QuestField(questID, "nextQuestInChain")
+        if not questID or questID == 0 then return true end
+        local state = GD.QuestState(questID)
+        if state == "never" then return true end
+        if state ~= "done" then return false end
+    end
+    return false
+end
+
 -- A quest the character can take now: open, not in the log, its level
 -- reached and one of the quests before it done
 local function Available(questID)

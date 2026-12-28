@@ -8,6 +8,8 @@
 --     starts; an upgrade (Upgrades.lua); a container, a reagent,
 --     ammunition, a key; a reagent, a recipe or a tool for a profession
 --     the character has, or its class's tool (RecipeData.lua); can't be sold;
+--     with "leftover" on, a quest item whose quests are all done says so
+--     (still kept: a suggestion, never junk by itself);
 --   junk: marked "junk" by the player; grey; gear and odds and ends that
 --     are white (or green and bound) and unusable for the class, of an
 --     armor type it doesn't wear, low level or cheap;
@@ -27,6 +29,7 @@ IV.PROFIT_SHARE = 1.25         -- "worth more": over a vendor's pay by a quarter
 local DEFAULTS = {
     auto = true,               -- the verdict marks junk by itself (off: greys and the player's marks only)
     keepFutureQuests = true,   -- an item for a quest not taken yet is kept (off: judged as any, its note stays)
+    leftover = false,          -- name the quest items whose quests are all done (never junk by itself)
 }
 
 function IV.Settings()
@@ -252,6 +255,41 @@ local function Teaches(itemID)
 end
 
 ---------------------------------------------------------------------------
+-- Left over: a quest item whose every quest is done. Only said when the data
+-- leaves no doubt: each quest known and done (or never the character's), none
+-- repeatable, none still to come in a chain; not a quest's reward, and nothing
+-- a profession or a tool list knows
+---------------------------------------------------------------------------
+local QUEST_ITEM_CLASS = 12
+
+local function LeftOver(itemID, classID)
+    local GD = IF.GameData
+    if classID ~= QUEST_ITEM_CLASS or not (GD and GD.QuestState and IV.Settings().leftover) then return nil end
+    if GD.QuestReward(itemID) then return nil end
+    local data = IF.RecipeData
+    if not data or GD.Recipes().uses[itemID] or (data.tools and data.tools[itemID])
+        or (data.classTools and data.classTools[itemID]) then
+        return nil
+    end
+    local starts, related = GD.ItemQuests(itemID)
+    local quests = { starts }
+    for _, q in ipairs(related or {}) do quests[#quests + 1] = q end
+    local done, others = nil, 0
+    for _, q in ipairs(quests) do
+        local state = GD.QuestState(q)
+        if state == "done" then
+            if not GD.ChainDone(q) then return nil end
+            if not done then done = q elseif q ~= done then others = others + 1 end
+        elseif state ~= "never" then
+            return nil
+        end
+    end
+    if not done then return nil end
+    return "Left over: " .. QuestTitle(done) .. (others > 0 and (" and " .. others .. " more") or "")
+        .. (others > 0 and " are done" or " is done")
+end
+
+---------------------------------------------------------------------------
 -- The tooltip: a red line (a class, an armor or weapon type the character
 -- can't use; its level apart: that only means "later"), "Already known"
 ---------------------------------------------------------------------------
@@ -397,6 +435,8 @@ function IV.Judge(bag, slot, opts)
         done = function(verdict, why, tag, rank) return inner(verdict, why .. " (" .. quest .. ")", tag, rank) end
     end
     if e.mark == "junk" then return done("junk", "Marked as junk by you", "Marked", 0) end
+    local leftover = LeftOver(id, classID)
+    if leftover then return done("keep", leftover, "Left over", 4) end
     if IF.Upgrades and e.link and IF.Upgrades.IsUpgrade(e.link, bag, slot, true) then
         local _, needLevel = IF.Upgrades.Gain(e.link, bag, slot, true)
         return done("keep", needLevel and ("An upgrade for you at level " .. needLevel) or "An upgrade for you",

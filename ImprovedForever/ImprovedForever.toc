@@ -35,6 +35,7 @@ BindEditor.lua
 General.lua
 RecipeData.lua
 WorldData.lua
+RepeatableQuests.lua
 FishingData.lua
 GameData.lua
 Upgrades.lua

@@ -8,7 +8,9 @@
 --     button lit while there is only ours to sell; 12 at most a press, all
 --     of it bought back if need be, unless the player lets it sell all);
 --   an ordinary item a quest needs says so in its tooltip, in orange:
---     "Needed for "Redridge Goulash"";
+--     "Needed for "Redridge Goulash""; with "Left over quest items" on, a
+--     quest item whose quests are all done says that instead (a suggestion:
+--     never junk by itself);
 --   L2 + L3 on a bag item (watched, not taken; rebindable in the Bindings
 --     tab) marks it junk, or not junk: remembered for the character, by item;
 --     with the mouse its click does (Alt + right-click; or a key, on the bag
@@ -515,13 +517,21 @@ local function TipSlot(tooltip, itemID)
 end
 
 local function TooltipQuest(tooltip, data)
-    if not (IF.db and J.Settings().tooltip) then return end
+    if not (IF.db and (J.Settings().tooltip or J.Settings().leftover)) then return end
     if tooltip ~= GameTooltip and tooltip ~= _G.ItemRefTooltip then return end
     local itemID = data and data.id
     if not itemID or (issecretvalue and issecretvalue(itemID)) or type(itemID) ~= "number" then return end
     local classID = C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(itemID))
+    -- (a quest item left over, when the player asked to be told)
+    if classID == QUEST_CLASS and J.Settings().leftover then
+        local bag, slot = TipSlot(tooltip, itemID)
+        local e = bag and IV.Judge(bag, slot)
+        if e and e.tag == "Left over" then
+            tooltip:AddLine(e.why, QUEST_COLOR[1], QUEST_COLOR[2], QUEST_COLOR[3], true)
+        end
+    end
     -- (the game's quest items say so already; one a vendor sells is no worry)
-    if classID == QUEST_CLASS or IF.GameData.SoldByVendor(itemID) then return end
+    if not J.Settings().tooltip or classID == QUEST_CLASS or IF.GameData.SoldByVendor(itemID) then return end
     local why
     local bag, slot = TipSlot(tooltip, itemID)
     local e = bag and IV.Judge(bag, slot)
@@ -559,12 +569,19 @@ local function Why(msg)
     IF.Print((e.link or e.name) .. ": " .. e.verdict .. " - " .. (e.why or "") .. (e.mark and (" [your mark: " .. e.mark
         .. "]") or ""))
     local GD = IF.GameData
+    -- (the game's own answer for the slot, as it gives it)
+    if C_Container and C_Container.GetContainerItemQuestInfo then
+        local q = C_Container.GetContainerItemQuestInfo(e.bag, e.slot)
+        IF.Print("  game: isQuestItem=" .. tostring(q and q.isQuestItem) .. " questID=" .. tostring(q and q.questID)
+            .. " isActive=" .. tostring(q and q.isActive))
+    end
     local starts, related = GD.ItemQuests(e.itemID)
     local log = C_QuestLog
     local function state(q)
         local inLog = log and log.GetLogIndexForQuestID and (log.GetLogIndexForQuestID(q) or 0) > 0
         return (GD.QuestName(q) or "?") .. " (" .. q .. "): " .. (inLog and "in your log" or GD.Completed(q) and "done"
             or GD.QuestOpen(q) and "still to do" or "not for you")
+            .. (GD.QuestState and (" [" .. GD.QuestState(q) .. "]") or "")
     end
     if starts then IF.Print("  starts " .. state(starts)) end
     for i, q in ipairs(related or {}) do

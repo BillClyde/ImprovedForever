@@ -35,6 +35,16 @@ local ITEMS = {
         IV.Changed()
     end, "Keep for quests to come")),
     Item({
+        key = "leftover", group = "junk", label = "Left over quest items",
+        tip = "A quest item whose quests are all done says so in its tooltip and in the Destroy panel. Only a"
+            .. " suggestion: never junk by itself, never taken by Destroy Next Junk or Sell All; mark it junk"
+            .. " yourself if you want that. Silent when in doubt: a quest the data doesn't know, a repeatable"
+            .. " one. The data can miss a quest, so read it before you destroy.",
+    }, OnOff(function() return IV.Settings().leftover end, function(on)
+        IV.Settings().leftover = on
+        IV.Changed()
+    end, "Left over quest items")),
+    Item({
         key = "icons", group = "junk", label = "Bag coins",
         tip = "The game's junk coin on every junk item in the bags.",
     }, OnOff(function() return S().icons end, function(on)

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (Core + Junk)
+
+- New, off by default: "Left over quest items" (Junk settings). A quest item whose quests are all done names the quest in its tooltip and in the Destroy panel. A suggestion only: it is never junk by itself, and Destroy Next Junk and Sell All never take it.
+
 ## Core 1.0.1
 
 - Changed: the controller code does less work while idle: per-frame updates run only when there is something to do, and no controller means a once-a-second check instead. Thanks to Ironship (#68).

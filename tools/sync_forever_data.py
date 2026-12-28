@@ -169,7 +169,8 @@ def check_code():
 
 
 def check_lua():
-    for f in ("ImprovedForever/RecipeData.lua", "ImprovedForever/WorldData.lua", "ImprovedForever_Wiki/WikiItems.lua"):
+    for f in ("ImprovedForever/RecipeData.lua", "ImprovedForever/WorldData.lua",
+              "ImprovedForever/RepeatableQuests.lua", "ImprovedForever_Wiki/WikiItems.lua"):
         run(["luajit", "-bl", f, "/dev/null"])
     run(["luajit", "tools/loadcheck.lua", "each"])
 
@@ -186,6 +187,8 @@ def main():
         run([sys.executable, "tools/make_library.py"], env=env)
         step("Wiki data: QuestieDB with its corrections, trainers, portraits")
         run([sys.executable, "tools/make_library_data.py"], env=env)
+        step("Repeatable quests")
+        run([sys.executable, "tools/make_repeatable_data.py"], env=env)
     step("Hardcoded data against Forever's")
     problems = check_code()
     for p in problems:
@@ -195,7 +198,7 @@ def main():
     check_lua()
     step("Changed")
     run(["git", "status", "--short", "--", "ImprovedForever/RecipeData.lua", "ImprovedForever/WorldData.lua",
-         "ImprovedForever_Wiki/WikiItems.lua", "vendor"])
+         "ImprovedForever/RepeatableQuests.lua", "ImprovedForever_Wiki/WikiItems.lua", "vendor"])
     if problems:
         sys.exit(2)
 
