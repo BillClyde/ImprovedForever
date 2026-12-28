@@ -10,7 +10,8 @@
 -- type, weapon skill, class), its level reached, and the class's main
 -- armor type or the type already worn in that slot (no cloth for a
 -- warrior). Rings, trinkets and one-hand weapons are compared with the
--- weaker of the two; a two-hand weapon with both hands.
+-- weaker of the two; a two-hand weapon with both hands. While a two-hand
+-- weapon is worn, a shield or an off-hand item is never an upgrade.
 -- The arrows are textures of ours on the bag buttons: nothing written in
 -- the game's frames. The Destroy panel never offers an upgrade.
 local _, IF = ...
@@ -50,6 +51,8 @@ local ONE_HAND = {
     INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE_WEAPONOFFHAND = true,
     INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true,
 }
+-- Of those, what only goes in the off hand
+local OFF_HAND = { INVTYPE_WEAPONOFFHAND = true, INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true }
 -- The slots where the armor type counts (a cloak is cloth for everyone)
 local ARMOR_SLOTS = {
     INVTYPE_HEAD = true, INVTYPE_SHOULDER = true, INVTYPE_CHEST = true, INVTYPE_ROBE = true,
@@ -238,10 +241,11 @@ local function Compare(link, bag, slot, later)
         local offLoc = off and select(4, getInstant(off))
         if offLoc == "INVTYPE_SHIELD" or offLoc == "INVTYPE_HOLDABLE" then slots = { 16 } end
     end
-    -- A two-hand weapon worn holds both hands: a one-hand weapon, a shield or
-    -- an off-hand item has to beat it whole
+    -- A two-hand weapon worn holds both hands: a one-hand weapon has to beat
+    -- it whole; a shield or an off-hand item alone would leave no weapon
     local mainHand = GetInventoryItemLink("player", 16)
     if mainHand and getInstant and select(4, getInstant(mainHand)) == "INVTYPE_2HWEAPON" and ONE_HAND[equipLoc] then
+        if OFF_HAND[equipLoc] then return false, nil, T("a two-hand weapon is worn (off-hand item)") end
         slots = { 16 }
     end
     -- The score when the client gives stats, else the item level

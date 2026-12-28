@@ -3,6 +3,7 @@
 ## Unreleased (Core + Junk)
 
 - New, off by default: "Left over quest items" (Junk settings). A quest item whose quests are all done names the quest in its tooltip and in the Destroy panel. A suggestion only: it is never junk by itself, and Destroy Next Junk and Sell All never take it.
+- Fixed: with a two-hand weapon equipped, shields and off-hand items no longer get the upgrade arrow (#66).
 
 ## Core 1.0.1
 
