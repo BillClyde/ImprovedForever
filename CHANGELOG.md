@@ -1,5 +1,10 @@
 # Changelog
 
+## Core 1.0.1
+
+- Changed: the controller code does less work while idle: per-frame updates run only when there is something to do, and no controller means a once-a-second check instead. Thanks to Ironship (#68).
+- Changed: upgrade arrows do less work on bag changes. Thanks to Ironship (#69).
+
 ## Junk 1.0.2
 
 - Fixed: "Swap Next Junk" from the loot window could take the money (or a currency) first, which needs no bag room. It now loots an item in the junk's place.
