@@ -14,7 +14,8 @@ import re
 from make_library_data import QDB, ROOT, data_string
 
 OUT = ROOT / "ImprovedForever" / "RepeatableQuests.lua"
-FIXES = ["Era/classicQuestFixes.lua", "Forever/foreverQuestFixes.lua"]
+# (the legacy file isn't in QuestieDB's manifest; read too, one quest too many costs nothing)
+FIXES = ["Era/classicQuestFixes.lua", "Forever/foreverQuestFixes.lua", "Forever/legacy/classicQuestFixes.lua"]
 QUEST_FLAGS, SPECIAL_FLAGS = 23, 24
 DAILY, REPEATABLE = 4096, 1
 
@@ -30,7 +31,12 @@ def main():
             m = re.match(r"\s{8}\[(\d+)\]\s*=\s*\{", line)
             if m:
                 quest = int(m.group(1))
-            if "specialFlags.REPEATABLE" in line and "questKeys.specialFlags" in line and quest:
+            # (a quest's entry closed: its id is no other line's)
+            elif re.match(r"\s{8}\},", line):
+                quest = None
+            if "specialFlags.REPEATABLE" in line and not line.strip().startswith("--"):
+                if not quest:
+                    raise SystemExit(f"{name}: no quest id for {line.strip()!r}: the file's layout changed")
                 found.add(quest)
     if not found:
         raise SystemExit("no repeatable quest found: QuestieDB's format changed?")

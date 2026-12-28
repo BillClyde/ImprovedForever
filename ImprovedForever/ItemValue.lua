@@ -255,16 +255,20 @@ local function Teaches(itemID)
 end
 
 ---------------------------------------------------------------------------
--- Left over: a quest item whose every quest is done. Only said when the data
+-- Left over: a quest item (or a quest-bound consumable or odd and end) whose
+-- every quest is done. Only said when the data
 -- leaves no doubt: each quest known and done (or never the character's), none
 -- repeatable, none still to come in a chain; not a quest's reward, and nothing
 -- a profession or a tool list knows
 ---------------------------------------------------------------------------
-local QUEST_ITEM_CLASS = 12
+local QUEST_ITEM_CLASS, QUEST_BOUND = 12, 4
+local SPARE_OR_ODD = { [0] = true, [15] = true }
 
-local function LeftOver(itemID, classID)
+local function LeftOver(itemID, classID, bindType)
     local GD = IF.GameData
-    if classID ~= QUEST_ITEM_CLASS or not (GD and GD.QuestState and IV.Settings().leftover) then return nil end
+    -- (a quest item, or a quest-bound consumable or odd and end)
+    local quests_item = classID == QUEST_ITEM_CLASS or (bindType == QUEST_BOUND and SPARE_OR_ODD[classID])
+    if not quests_item or not (GD and GD.QuestState and IV.Settings().leftover) then return nil end
     if GD.QuestReward(itemID) then return nil end
     local data = IF.RecipeData
     if not data or GD.Recipes().uses[itemID] or (data.tools and data.tools[itemID])
@@ -435,7 +439,7 @@ function IV.Judge(bag, slot, opts)
         done = function(verdict, why, tag, rank) return inner(verdict, why .. " (" .. quest .. ")", tag, rank) end
     end
     if e.mark == "junk" then return done("junk", "Marked as junk by you", "Marked", 0) end
-    local leftover = LeftOver(id, classID)
+    local leftover = LeftOver(id, classID, bindType)
     if leftover then return done("keep", leftover, "Left over", 4) end
     if IF.Upgrades and e.link and IF.Upgrades.IsUpgrade(e.link, bag, slot, true) then
         local _, needLevel = IF.Upgrades.Gain(e.link, bag, slot, true)

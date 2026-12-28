@@ -522,8 +522,8 @@ local function TooltipQuest(tooltip, data)
     local itemID = data and data.id
     if not itemID or (issecretvalue and issecretvalue(itemID)) or type(itemID) ~= "number" then return end
     local classID = C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(itemID))
-    -- (a quest item left over, when the player asked to be told)
-    if classID == QUEST_CLASS and J.Settings().leftover then
+    -- (left over, when the player asked to be told)
+    if J.Settings().leftover then
         local bag, slot = TipSlot(tooltip, itemID)
         local e = bag and IV.Judge(bag, slot)
         if e and e.tag == "Left over" then
